@@ -32,9 +32,34 @@ spring:
         # Reencolar ante errores de procesamiento recuperables
         default-requeue-rejected: true
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        spring.json.add.type.headers: false
+    consumer:
+      group-id: mesatech-solicitudes-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "com.mesatech.solicitudes.kafka.event"
+        spring.json.use.type.headers: false
+
 app:
   rabbitmq:
     queue: ${RABBITMQ_QUEUE:solicitudes.catalogo.queue}
+  kafka:
+    topics:
+      solicitudes-creadas: mesatech.solicitudes.creadas
+      solicitudes-estado: mesatech.solicitudes.estado
+    consumer:
+      concurrency: ${KAFKA_CONSUMER_CONCURRENCY:3}
 
 server:
   port: 8081

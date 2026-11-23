@@ -3,11 +3,40 @@
 # Variables: archivo .env en esta carpeta (copiar de .env.example).
 # Todos los servicios comparten la red por defecto del proyecto (el compose de RabbitMQ no declara red propia).
 include:
-  # Mismo compose.yaml que se instala en la EC2 del broker
   - path: rabbitmq/compose.yaml
     env_file: .env
 
 services:
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: mesatech-kafka
+    environment:
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qg"
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_RETENTION_HOURS: 24
+    ports:
+      - "9094:9094"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:9092 --list"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
   # Equivalente local de la RDS de Catalogo
   mysql-catalogo:
     image: mysql:8.0
@@ -67,10 +96,13 @@ services:
       - RABBITMQ_PASSWORD=${RABBITMQ_PUBLICADOR_PASSWORD}
       - RABBITMQ_EXCHANGE=${RABBITMQ_EXCHANGE}
       - RABBITMQ_ROUTING_KEY=${RABBITMQ_ROUTING_KEY}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
     depends_on:
       mysql-catalogo:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
 
   ms-solicitudes:
@@ -91,10 +123,13 @@ services:
       - RABBITMQ_USER=${RABBITMQ_CONSUMIDOR_USER}
       - RABBITMQ_PASSWORD=${RABBITMQ_CONSUMIDOR_PASSWORD}
       - RABBITMQ_QUEUE=${RABBITMQ_QUEUE}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
     depends_on:
       mysql-solicitudes:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
 
   bff:
@@ -130,3 +165,4 @@ services:
 volumes:
   mysql_catalogo_data:
   mysql_solicitudes_data:
+  kafka_data:

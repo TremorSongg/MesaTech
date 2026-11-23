@@ -6,9 +6,12 @@ import com.mesatech.solicitudes.dto.SolicitudRequest;
 import com.mesatech.solicitudes.dto.SolicitudResponse;
 import com.mesatech.solicitudes.entity.CategoriaLocal;
 import com.mesatech.solicitudes.entity.EstadoSolicitud;
-import com.mesatech.solicitudes.exception.CategoriaNoDisponibleException;
-import com.mesatech.solicitudes.repository.CategoriaLocalRepository;
 import com.mesatech.solicitudes.entity.Solicitud;
+import com.mesatech.solicitudes.exception.CategoriaNoDisponibleException;
+import com.mesatech.solicitudes.kafka.event.CambioEstadoEvent;
+import com.mesatech.solicitudes.kafka.event.SolicitudCreadaEvent;
+import com.mesatech.solicitudes.kafka.producer.SolicitudKafkaProducer;
+import com.mesatech.solicitudes.repository.CategoriaLocalRepository;
 import com.mesatech.solicitudes.repository.SolicitudRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -29,6 +33,7 @@ public class SolicitudService {
     private final SolicitudRepository solicitudRepository;
     private final EstadoMachine estadoMachine;
     private final CategoriaLocalRepository categoriaLocalRepository;
+    private final SolicitudKafkaProducer kafkaProducer;
 
     @Transactional
     public SolicitudResponse crearSolicitud(SolicitudRequest request, String usuarioSolicitante) {
@@ -50,7 +55,20 @@ public class SolicitudService {
         solicitud.setEstado(EstadoSolicitud.CREADA);
         solicitud.setFechaCreacion(LocalDateTime.now());
 
-        return SolicitudResponse.from(solicitudRepository.save(solicitud));
+        Solicitud guardada = solicitudRepository.save(solicitud);
+
+        kafkaProducer.publicarSolicitudCreada(SolicitudCreadaEvent.builder()
+                .eventId(UUID.randomUUID().toString())
+                .solicitudId(guardada.getId())
+                .titulo(guardada.getTitulo())
+                .prioridadId(guardada.getPrioridadId())
+                .prioridadNombre(guardada.getPrioridadNombre())
+                .prioridadNivel(guardada.getPrioridadNivel())
+                .usuarioSolicitante(guardada.getUsuarioSolicitante())
+                .fechaCreacion(guardada.getFechaCreacion())
+                .build());
+
+        return SolicitudResponse.from(guardada);
     }
 
     public List<SolicitudResponse> getSolicitudesByUsuario(String usuario) {
@@ -74,7 +92,8 @@ public class SolicitudService {
                 .orElseThrow(() -> new RuntimeException("Solicitud no encontrada: " + id));
 
         // Valida que la transicion sea legal segun la maquina de estados
-        estadoMachine.validarTransicion(solicitud.getEstado(), request.getNuevoEstado());
+        EstadoSolicitud estadoAnterior = solicitud.getEstado();
+        estadoMachine.validarTransicion(estadoAnterior, request.getNuevoEstado());
 
         solicitud.setEstado(request.getNuevoEstado());
         solicitud.setFechaActualizacion(LocalDateTime.now());
@@ -83,12 +102,22 @@ public class SolicitudService {
             solicitud.setObservaciones(request.getObservaciones());
         }
 
-        // Asignar operador cuando el estado pasa a ASIGNADA
         if (request.getNuevoEstado() == EstadoSolicitud.ASIGNADA && request.getUsuarioAsignado() != null) {
             solicitud.setUsuarioAsignado(request.getUsuarioAsignado());
         }
 
-        return SolicitudResponse.from(solicitudRepository.save(solicitud));
+        Solicitud guardada = solicitudRepository.save(solicitud);
+
+        kafkaProducer.publicarCambioEstado(CambioEstadoEvent.builder()
+                .eventId(UUID.randomUUID().toString())
+                .solicitudId(guardada.getId())
+                .estadoAnterior(estadoAnterior.name())
+                .nuevoEstado(guardada.getEstado().name())
+                .fechaCambio(guardada.getFechaActualizacion())
+                .usuarioAsignado(guardada.getUsuarioAsignado())
+                .build());
+
+        return SolicitudResponse.from(guardada);
     }
 
     // Usado por el endpoint v2: devuelve paginacion + campos extra
