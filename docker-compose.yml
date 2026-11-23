@@ -77,6 +77,19 @@ services:
       retries: 10
       start_period: 20s
 
+  kafdrop:
+    image: obsidiandynamics/kafdrop:4.0.2
+    container_name: mesatech-kafdrop
+    environment:
+      KAFKA_BROKERCONNECT: kafka:9092
+      JVM_OPTS: "-Xms32M -Xmx64M"
+      SERVER_SERVLET_CONTEXTPATH: "/"
+    ports:
+      - "9000:9000"
+    depends_on:
+      kafka:
+        condition: service_healthy
+
   ms-catalogo:
     build:
       context: ./ms-catalogo
