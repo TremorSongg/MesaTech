@@ -1,0 +1,10 @@
+{
+  "eventId": "evt-a1b2c3d4-0001",
+  "solicitudId": 1,
+  "titulo": "Falla en impresora compartida piso 3",
+  "prioridadId": 1,
+  "prioridadNombre": "ALTA",
+  "prioridadNivel": 1,
+  "usuarioSolicitante": "cliente@empresa.cl",
+  "fechaCreacion": "2026-11-23T17:00:00"
+}

@@ -1,0 +1,8 @@
+{
+  "eventId": "evt-b5c6d7e8-0004",
+  "solicitudId": 3,
+  "estadoAnterior": "PENDIENTE",
+  "nuevoEstado": "RESUELTA",
+  "fechaCambio": "2026-11-23T18:35:00",
+  "usuarioAsignado": null
+}

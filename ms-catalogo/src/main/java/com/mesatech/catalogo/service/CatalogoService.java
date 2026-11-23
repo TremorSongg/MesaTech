@@ -5,6 +5,8 @@ import com.mesatech.catalogo.dto.CatalogoResponse;
 import com.mesatech.catalogo.dto.PrioridadRequest;
 import com.mesatech.catalogo.entity.Categoria;
 import com.mesatech.catalogo.entity.Prioridad;
+import com.mesatech.catalogo.kafka.event.CambioPrioridadEvent;
+import com.mesatech.catalogo.kafka.producer.PrioridadKafkaProducer;
 import com.mesatech.catalogo.publisher.CategoriaPublisher;
 import com.mesatech.catalogo.repository.CategoriaRepository;
 import com.mesatech.catalogo.repository.PrioridadRepository;
@@ -12,7 +14,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +25,7 @@ public class CatalogoService {
     private final CategoriaRepository categoriaRepository;
     private final PrioridadRepository prioridadRepository;
     private final CategoriaPublisher categoriaPublisher;
+    private final PrioridadKafkaProducer prioridadKafkaProducer;
 
     public CatalogoResponse getCatalogo() {
         CatalogoResponse response = new CatalogoResponse();
@@ -84,11 +89,26 @@ public class CatalogoService {
     public Prioridad updatePrioridad(Long id, PrioridadRequest request) {
         Prioridad prioridad = prioridadRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Prioridad no encontrada: " + id));
+
+        String nombreAnterior = prioridad.getNombre();
         prioridad.setNombre(request.getNombre());
         prioridad.setNivel(request.getNivel());
         prioridad.setDescripcion(request.getDescripcion());
         prioridad.setActivo(request.isActivo());
-        return prioridadRepository.save(prioridad);
+        Prioridad guardada = prioridadRepository.save(prioridad);
+
+        // Publicar evento solo si el nombre cambió (cualquier diferencia, incluso solo mayúsculas)
+        if (!nombreAnterior.equals(request.getNombre())) {
+            prioridadKafkaProducer.publicarCambioPrioridad(CambioPrioridadEvent.builder()
+                    .eventId(UUID.randomUUID().toString())
+                    .prioridadId(guardada.getId())
+                    .nombreAnterior(nombreAnterior)
+                    .nombreNuevo(guardada.getNombre())
+                    .fechaCambio(LocalDateTime.now())
+                    .build());
+        }
+
+        return guardada;
     }
 
     @Transactional

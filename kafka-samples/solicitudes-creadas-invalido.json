@@ -1,0 +1,10 @@
+{
+  "eventId": "evt-a1b2c3d4-0002",
+  "solicitudId": 2,
+  "titulo": "PC sin sonido sala de reuniones",
+  "prioridadId": 2,
+  "prioridadNombre": "MEDIA",
+  "prioridadNivel": 0,
+  "usuarioSolicitante": "cliente2@empresa.cl",
+  "fechaCreacion": "2026-11-23T17:01:00"
+}
