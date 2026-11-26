@@ -1,5 +1,7 @@
 package com.mesatech.solicitudes.kafka.producer;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mesatech.solicitudes.kafka.event.CambioEstadoEvent;
 import com.mesatech.solicitudes.kafka.event.SolicitudCreadaEvent;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +18,8 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor
 public class SolicitudKafkaProducer {
 
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final ObjectMapper objectMapper;
 
     @Value("${app.kafka.topics.solicitudes-creadas}")
     private String topicCreadas;
@@ -26,8 +29,16 @@ public class SolicitudKafkaProducer {
 
     public void publicarSolicitudCreada(SolicitudCreadaEvent event) {
         String key = event.getSolicitudId().toString();
-        CompletableFuture<SendResult<String, Object>> future =
-                kafkaTemplate.send(topicCreadas, key, event);
+        String json;
+        try {
+            json = objectMapper.writeValueAsString(event);
+        } catch (JsonProcessingException e) {
+            log.error("KAFKA_SERIALIZE_FAIL | topic={} | key={} | eventId={} | error={}",
+                    topicCreadas, key, event.getEventId(), e.getMessage());
+            return;
+        }
+        CompletableFuture<SendResult<String, String>> future =
+                kafkaTemplate.send(topicCreadas, key, json);
 
         future.whenComplete((result, ex) -> {
             if (ex != null) {
@@ -46,8 +57,16 @@ public class SolicitudKafkaProducer {
 
     public void publicarCambioEstado(CambioEstadoEvent event) {
         String key = event.getSolicitudId().toString();
-        CompletableFuture<SendResult<String, Object>> future =
-                kafkaTemplate.send(topicEstado, key, event);
+        String json;
+        try {
+            json = objectMapper.writeValueAsString(event);
+        } catch (JsonProcessingException e) {
+            log.error("KAFKA_SERIALIZE_FAIL | topic={} | key={} | eventId={} | error={}",
+                    topicEstado, key, event.getEventId(), e.getMessage());
+            return;
+        }
+        CompletableFuture<SendResult<String, String>> future =
+                kafkaTemplate.send(topicEstado, key, json);
 
         future.whenComplete((result, ex) -> {
             if (ex != null) {

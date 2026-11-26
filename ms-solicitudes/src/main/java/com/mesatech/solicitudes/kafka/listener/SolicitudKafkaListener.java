@@ -1,5 +1,7 @@
 package com.mesatech.solicitudes.kafka.listener;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mesatech.solicitudes.entity.SeguimientoSolicitud;
 import com.mesatech.solicitudes.kafka.event.CambioEstadoEvent;
 import com.mesatech.solicitudes.kafka.event.SolicitudCreadaEvent;
@@ -8,8 +10,10 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -25,6 +29,7 @@ public class SolicitudKafkaListener {
 
     private final SeguimientoService seguimientoService;
     private final Validator validator;
+    private final ObjectMapper objectMapper;
 
     private static final DateTimeFormatter UTC_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
@@ -33,69 +38,81 @@ public class SolicitudKafkaListener {
 
     @KafkaListener(
             topics = "${app.kafka.topics.solicitudes-creadas}",
-            groupId = "mesatech-solicitudes-group",
-            concurrency = "${app.kafka.consumer.concurrency:3}",
-            containerFactory = "kafkaListenerContainerFactory"
+            groupId = "${spring.kafka.consumer.group-id}",
+            concurrency = "${app.kafka.consumer.concurrency:3}"
     )
-    public void onSolicitudCreada(ConsumerRecord<String, SolicitudCreadaEvent> record) {
-        SolicitudCreadaEvent event = record.value();
+    public void onSolicitudCreada(
+            @Payload String message,
+            @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
+            @Header(KafkaHeaders.OFFSET) long offset,
+            @Header(value = KafkaHeaders.RECEIVED_KEY, required = false) String key) {
+
         String ts = UTC_FMT.format(Instant.now());
+        SolicitudCreadaEvent event;
+
+        try {
+            event = objectMapper.readValue(message, SolicitudCreadaEvent.class);
+        } catch (JsonProcessingException e) {
+            log.warn("{} | WARN | {} | {} | mesatech.solicitudes.creadas | {} | {} | {} | null | RECHAZADO | error_deserializacion={}",
+                    ts, SERVICE, GROUP, partition, offset, key, e.getMessage());
+            return;
+        }
 
         Set<ConstraintViolation<SolicitudCreadaEvent>> violations = validator.validate(event);
         if (!violations.isEmpty()) {
             String motivo = violations.stream()
                     .map(v -> v.getPropertyPath() + ": " + v.getMessage())
                     .collect(Collectors.joining("; "));
-            log.warn("{} | WARN | {} | {} | {} | {} | {} | {} | {} | RECHAZADO | campo_motivo={}",
-                    ts, SERVICE, GROUP,
-                    record.topic(), record.partition(), record.offset(),
-                    record.key(), safeEventId(event), motivo);
+            log.warn("{} | WARN | {} | {} | mesatech.solicitudes.creadas | {} | {} | {} | {} | RECHAZADO | campo_motivo={}",
+                    ts, SERVICE, GROUP, partition, offset, key, event.getEventId(), motivo);
             return;
         }
 
         SeguimientoSolicitud guardado = seguimientoService.procesarSolicitudCreada(
-                event, record.partition(), record.offset(), record.key());
+                event, partition, offset, key);
 
-        log.info("{} | INFO | {} | {} | {} | {} | {} | {} | {} | {}",
-                ts, SERVICE, GROUP,
-                record.topic(), record.partition(), record.offset(),
-                record.key(), guardado.getEventId(), guardado.getResultado());
+        log.info("{} | INFO | {} | {} | mesatech.solicitudes.creadas | {} | {} | {} | {} | {}",
+                ts, SERVICE, GROUP, partition, offset, key,
+                guardado.getEventId(), guardado.getResultado());
     }
 
     @KafkaListener(
             topics = "${app.kafka.topics.solicitudes-estado}",
-            groupId = "mesatech-solicitudes-group",
-            concurrency = "${app.kafka.consumer.concurrency:3}",
-            containerFactory = "kafkaListenerContainerFactory"
+            groupId = "${spring.kafka.consumer.group-id}",
+            concurrency = "${app.kafka.consumer.concurrency:3}"
     )
-    public void onCambioEstado(ConsumerRecord<String, CambioEstadoEvent> record) {
-        CambioEstadoEvent event = record.value();
+    public void onCambioEstado(
+            @Payload String message,
+            @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
+            @Header(KafkaHeaders.OFFSET) long offset,
+            @Header(value = KafkaHeaders.RECEIVED_KEY, required = false) String key) {
+
         String ts = UTC_FMT.format(Instant.now());
+        CambioEstadoEvent event;
+
+        try {
+            event = objectMapper.readValue(message, CambioEstadoEvent.class);
+        } catch (JsonProcessingException e) {
+            log.warn("{} | WARN | {} | {} | mesatech.solicitudes.estado | {} | {} | {} | null | RECHAZADO | error_deserializacion={}",
+                    ts, SERVICE, GROUP, partition, offset, key, e.getMessage());
+            return;
+        }
 
         Set<ConstraintViolation<CambioEstadoEvent>> violations = validator.validate(event);
         if (!violations.isEmpty()) {
             String motivo = violations.stream()
                     .map(v -> v.getPropertyPath() + ": " + v.getMessage())
                     .collect(Collectors.joining("; "));
-            log.warn("{} | WARN | {} | {} | {} | {} | {} | {} | {} | RECHAZADO | campo_motivo={}",
-                    ts, SERVICE, GROUP,
-                    record.topic(), record.partition(), record.offset(),
-                    record.key(), safeEventId(event), motivo);
+            log.warn("{} | WARN | {} | {} | mesatech.solicitudes.estado | {} | {} | {} | {} | RECHAZADO | campo_motivo={}",
+                    ts, SERVICE, GROUP, partition, offset, key, event.getEventId(), motivo);
             return;
         }
 
         SeguimientoSolicitud guardado = seguimientoService.procesarCambioEstado(
-                event, record.partition(), record.offset(), record.key());
+                event, partition, offset, key);
 
-        log.info("{} | INFO | {} | {} | {} | {} | {} | {} | {} | {}",
-                ts, SERVICE, GROUP,
-                record.topic(), record.partition(), record.offset(),
-                record.key(), guardado.getEventId(), guardado.getResultado());
-    }
-
-    private String safeEventId(Object event) {
-        if (event instanceof SolicitudCreadaEvent e) return e.getEventId() != null ? e.getEventId() : "null";
-        if (event instanceof CambioEstadoEvent e)    return e.getEventId() != null ? e.getEventId() : "null";
-        return "null";
+        log.info("{} | INFO | {} | {} | mesatech.solicitudes.estado | {} | {} | {} | {} | {}",
+                ts, SERVICE, GROUP, partition, offset, key,
+                guardado.getEventId(), guardado.getResultado());
     }
 }

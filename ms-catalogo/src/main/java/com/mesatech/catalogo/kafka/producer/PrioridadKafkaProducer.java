@@ -1,5 +1,7 @@
 package com.mesatech.catalogo.kafka.producer;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mesatech.catalogo.kafka.event.CambioPrioridadEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,15 +17,24 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor
 public class PrioridadKafkaProducer {
 
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final ObjectMapper objectMapper;
 
     @Value("${app.kafka.topics.prioridades-nombre}")
     private String topic;
 
     public void publicarCambioPrioridad(CambioPrioridadEvent event) {
         String key = event.getPrioridadId().toString();
-        CompletableFuture<SendResult<String, Object>> future =
-                kafkaTemplate.send(topic, key, event);
+        String json;
+        try {
+            json = objectMapper.writeValueAsString(event);
+        } catch (JsonProcessingException e) {
+            log.error("KAFKA_SERIALIZE_FAIL | topic={} | key={} | eventId={} | error={}",
+                    topic, key, event.getEventId(), e.getMessage());
+            return;
+        }
+        CompletableFuture<SendResult<String, String>> future =
+                kafkaTemplate.send(topic, key, json);
 
         future.whenComplete((result, ex) -> {
             if (ex != null) {
