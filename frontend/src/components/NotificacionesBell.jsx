@@ -29,10 +29,12 @@ export function NotificacionesBell() {
   const api = useApi();
   const [eventos, setEventos] = useState([]);
   const [open, setOpen] = useState(false);
+  const [dropPos, setDropPos] = useState({ top: 0, left: 0 });
   const [lastRead, setLastRead] = useState(() => {
     try { return localStorage.getItem(LS_KEY) || ''; } catch { return ''; }
   });
   const ref = useRef(null);
+  const btnRef = useRef(null);
 
   const fetchEventos = useCallback(async () => {
     try {
@@ -79,13 +81,17 @@ export function NotificacionesBell() {
   };
 
   const handleOpen = () => {
+    if (!open && btnRef.current) {
+      const r = btnRef.current.getBoundingClientRect();
+      setDropPos({ top: r.bottom + 6, left: r.left });
+    }
     setOpen(v => !v);
     if (!open) marcarLeidas();
   };
 
   return (
     <div className={styles.wrapper} ref={ref}>
-      <button className={styles.bell} onClick={handleOpen} title="Notificaciones del sistema">
+      <button className={styles.bell} onClick={handleOpen} title="Notificaciones del sistema" ref={btnRef}>
         <IconBell />
         {noLeidos > 0 && (
           <span className={styles.badge}>{noLeidos > 9 ? '9+' : noLeidos}</span>
@@ -93,7 +99,7 @@ export function NotificacionesBell() {
       </button>
 
       {open && (
-        <div className={styles.dropdown}>
+        <div className={styles.dropdown} style={{ top: dropPos.top, left: dropPos.left }}>
           <div className={styles.header}>
             <span>Actividad reciente</span>
             {eventos.length > 0 && (
