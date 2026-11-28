@@ -1,0 +1,37 @@
+Asunto: Evaluación parcial 3 de Desarrollo Cloud Native I | Sección 1
+
+
+
+Estimados alumnos:
+
+
+
+Junto con saludar, les informo que las presentaciones de MesaTech Cloud se realizarán el lunes 30 de noviembre y el miércoles 2 de diciembre de 2026. Antes de inscribirse, lean el enunciado completo y revisen especialmente los puntos 4 y 5 de este mensaje.
+
+
+
+1. Inscripción. Elijan un solo bloque disponible en la planilla de su sección. Un integrante debe escribir en la misma celda los nombres completos de todos los miembros del equipo. Las presentaciones comienzan a las 20:00 y el último bloque va de 21:30 a 21:45, hora de Santiago. Cada grupo dispone de 15 minutos, incluidas las preguntas.
+
+
+
+2. Trabajo por encargo. Den continuidad a su proyecto de la evaluación 2. Usen Kafka para procesar la creación de solicitudes, los cambios de estado y las modificaciones de prioridad. Los tres tópicos deben funcionar simultáneamente, con tres particiones cada uno. El flujo de categorías con RabbitMQ debe seguir operativo.
+
+
+
+3. Entrega. Preparen el código y las configuraciones, el informe de pruebas, un archivo JSON válido y uno inválido por tópico y un log operativo de una ejecución real. La pauta contempla 90 puntos por el trabajo grupal y 10 por la defensa individual.
+
+
+
+4. Demostración en vivo. Durante la presentación les pediré evidencias del funcionamiento de su sistema. Por ejemplo, podré pedirles que sigan una solicitud desde su publicación hasta el registro en RDS, que encuentren en el log la decisión tomada por el servicio o que demuestren cómo el listener rechaza un evento que incumple la validación del DTO y procesa el siguiente evento válido.
+
+
+
+5. Preparación individual. Lleguen al inicio de su bloque con los servicios levantados, los datos de prueba listos y las consultas a mano. Cada integrante debe estar preparado para mostrar una evidencia, explicar por qué eligieron la key de un evento y usar los offsets de su sistema para calcular e interpretar el consumer lag.
+
+
+
+Ensayen con su equipo para que alcancen a mostrar el sistema y responder las preguntas dentro del bloque asignado.
+
+
+
+¡Éxito en la evaluación!
