@@ -24,13 +24,9 @@ variable "azure_tenant_id" {
 
 # ---------- Acceso administrativo ----------
 variable "admin_cidrs" {
-  description = "IPs autorizadas (CIDR /32) para SSH y para la consola de RabbitMQ (15672). Ej: [\"203.0.113.10/32\"]"
+  description = "CIDRs autorizados para SSH y consolas de administracion. Usar 0.0.0.0/0 para acceso publico (entorno academico)."
   type        = list(string)
-
-  validation {
-    condition     = alltrue([for c in var.admin_cidrs : can(regex("/32$", c))])
-    error_message = "Cada IP administrativa debe terminar en /32."
-  }
+  default     = ["0.0.0.0/0"]
 }
 
 variable "ssh_public_key" {
