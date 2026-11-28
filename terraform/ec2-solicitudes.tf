@@ -32,6 +32,7 @@ resource "aws_instance" "solicitudes" {
       "RABBITMQ_HOST=${aws_instance.rabbitmq.private_ip}",
       "RABBITMQ_USER=${var.rabbit_consumidor_user}",
       "RABBITMQ_PASSWORD=${var.rabbit_consumidor_password}",
+      "KAFKA_BOOTSTRAP_SERVERS=${aws_instance.kafka.private_ip}:9092",
       "ENTRA_ISSUER_URI=https://login.microsoftonline.com/${var.azure_tenant_id}/v2.0",
       "ENTRA_AUDIENCE=${var.azure_client_id}",
     ])
