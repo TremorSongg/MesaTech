@@ -109,8 +109,13 @@ variable "app_instance_type" {
 }
 
 variable "rabbit_instance_type" {
-  description = "EC2 del broker (el laboratorio indica t3.medium)"
-  default     = "t3.medium"
+  description = "EC2 del broker RabbitMQ"
+  default     = "t3.small"
+}
+
+variable "kafka_instance_type" {
+  description = "EC2 del broker Kafka + ZooKeeper + kafka-ui (>= 2 GB de RAM)"
+  default     = "t3.small"
 }
 
 variable "rds_instance_class" {

@@ -31,6 +31,13 @@ output "inventario_ec2" {
       ip_publica  = aws_eip.rabbitmq.public_ip
       proceso     = "RabbitMQ en Docker :5672/:15672"
     }
+    D_kafka = {
+      nombre      = aws_instance.kafka.tags["Name"]
+      instance_id = aws_instance.kafka.id
+      ip_privada  = aws_instance.kafka.private_ip
+      ip_publica  = aws_eip.kafka.public_ip
+      proceso     = "ZooKeeper :2181 / Kafka broker :9092 / kafka-ui :8080"
+    }
     BFF = {
       nombre      = aws_instance.bff.tags["Name"]
       instance_id = aws_instance.bff.id
@@ -71,12 +78,18 @@ output "rabbitmq_consola" {
   value       = "http://${aws_eip.rabbitmq.public_ip}:15672"
 }
 
+output "kafka_ui" {
+  description = "kafka-ui (solo desde las IPs de admin_cidrs)"
+  value       = "http://${aws_eip.kafka.public_ip}:8080"
+}
+
 output "ssh" {
   description = "Comandos SSH (usuario ubuntu en las EC2 nuevas, ec2-user en el frontend)"
   value = {
     catalogo    = "ssh -i Credenciales/labsuser.pem ubuntu@${aws_instance.catalogo.public_ip}"
     solicitudes = "ssh -i Credenciales/labsuser.pem ubuntu@${aws_instance.solicitudes.public_ip}"
     rabbitmq    = "ssh -i Credenciales/labsuser.pem ubuntu@${aws_eip.rabbitmq.public_ip}"
+    kafka       = "ssh -i Credenciales/labsuser.pem ubuntu@${aws_eip.kafka.public_ip}"
     bff         = "ssh -i Credenciales/labsuser.pem ubuntu@${aws_eip.bff.public_ip}"
     frontend    = "ssh -i Credenciales/labsuser.pem ec2-user@${aws_eip.frontend.public_ip}"
   }

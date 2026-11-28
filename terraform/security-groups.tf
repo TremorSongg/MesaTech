@@ -179,6 +179,54 @@ resource "aws_security_group" "rabbitmq" {
   tags = { Name = "mesatech-sg-rabbitmq" }
 }
 
+# ---------- EC2 D: Kafka (ZooKeeper + broker + kafka-ui) ----------
+resource "aws_security_group" "kafka" {
+  name        = "mesatech-sg-kafka"
+  description = "Kafka EC2: broker 9092 desde Catalogo y Solicitudes; kafka-ui y SSH solo administrativos"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description     = "Kafka broker 9092 desde Catalogo (productor)"
+    from_port       = 9092
+    to_port         = 9092
+    protocol        = "tcp"
+    security_groups = [aws_security_group.catalogo.id]
+  }
+
+  ingress {
+    description     = "Kafka broker 9092 desde Solicitudes (productor/consumidor)"
+    from_port       = 9092
+    to_port         = 9092
+    protocol        = "tcp"
+    security_groups = [aws_security_group.solicitudes.id]
+  }
+
+  ingress {
+    description = "kafka-ui :8080 (IP administrativa /32)"
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = var.admin_cidrs
+  }
+
+  ingress {
+    description = "SSH administrativo"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = var.admin_cidrs
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = { Name = "mesatech-sg-kafka" }
+}
+
 # ---------- RDS: cada una acepta 3306 solo desde la EC2 de su microservicio ----------
 resource "aws_security_group" "rds_catalogo" {
   name        = "mesatech-sg-rds-catalogo"
