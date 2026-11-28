@@ -11,6 +11,10 @@ function toMensaje(item, esAdmin) {
       return esAdmin
         ? `Nueva solicitud #${item.solicitudId} registrada (prioridad nivel ${item.prioridadNivel})`
         : `Tu solicitud #${item.solicitudId} fue registrada`;
+    if (item.tipoEvento === 'CAMBIO_PRIORIDAD')
+      return esAdmin
+        ? `Solicitud #${item.solicitudId}: prioridad cambió de ${item.estadoAnterior} a ${item.nuevoEstado}`
+        : `Tu solicitud #${item.solicitudId}: prioridad cambió de ${item.estadoAnterior} a ${item.nuevoEstado}`;
     return esAdmin
       ? `Solicitud #${item.solicitudId}: estado cambió de ${item.estadoAnterior} a ${item.nuevoEstado}`
       : `Tu solicitud #${item.solicitudId} cambió de ${item.estadoAnterior} a ${item.nuevoEstado}`;

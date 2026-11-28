@@ -2,6 +2,7 @@ package com.mesatech.solicitudes.service;
 
 import com.mesatech.solicitudes.entity.SeguimientoSolicitud;
 import com.mesatech.solicitudes.kafka.event.CambioEstadoEvent;
+import com.mesatech.solicitudes.kafka.event.CambioPrioridadSolicitudEvent;
 import com.mesatech.solicitudes.kafka.event.SolicitudCreadaEvent;
 import com.mesatech.solicitudes.repository.SeguimientoSolicitudRepository;
 import lombok.RequiredArgsConstructor;
@@ -56,6 +57,30 @@ public class SeguimientoService {
         registro.setNuevoEstado(event.getNuevoEstado());
         registro.setResultado(resultado);
         registro.setTopico("mesatech.solicitudes.estado");
+        registro.setParticion(particion);
+        registro.setOffsetMensaje(offset);
+        registro.setKafkaKey(key);
+        registro.setFechaEvento(event.getFechaCambio());
+        registro.setFechaProcesado(LocalDateTime.now());
+        return repository.save(registro);
+    }
+
+    @Transactional
+    public SeguimientoSolicitud procesarCambioPrioridad(CambioPrioridadSolicitudEvent event,
+                                                        int particion, long offset, String key) {
+        boolean subio = event.getNuevaPrioridadNivel() < event.getPrioridadAnteriorNivel();
+        String resultado = subio ? "PRIORIDAD_AUMENTADA" : "PRIORIDAD_REDUCIDA";
+
+        SeguimientoSolicitud registro = new SeguimientoSolicitud();
+        registro.setEventId(event.getEventId());
+        registro.setSolicitudId(event.getSolicitudId());
+        registro.setTipoEvento("CAMBIO_PRIORIDAD");
+        // Reutilizamos estadoAnterior/nuevoEstado para los nombres de prioridad
+        registro.setEstadoAnterior(event.getPrioridadAnteriorNombre());
+        registro.setNuevoEstado(event.getNuevaPrioridadNombre());
+        registro.setPrioridadNivel(event.getNuevaPrioridadNivel());
+        registro.setResultado(resultado);
+        registro.setTopico("mesatech.solicitudes.prioridad");
         registro.setParticion(particion);
         registro.setOffsetMensaje(offset);
         registro.setKafkaKey(key);

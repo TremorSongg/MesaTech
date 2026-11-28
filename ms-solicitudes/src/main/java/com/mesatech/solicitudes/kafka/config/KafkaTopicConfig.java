@@ -18,6 +18,9 @@ public class KafkaTopicConfig {
     @Value("${app.kafka.topics.solicitudes-estado}")
     private String topicSolicitudesEstado;
 
+    @Value("${app.kafka.topics.solicitudes-prioridad}")
+    private String topicSolicitudesPrioridad;
+
     @Bean
     public NewTopic topicSolicitudesCreadas() {
         return TopicBuilder.name(topicSolicitudesCreadas)
@@ -29,6 +32,14 @@ public class KafkaTopicConfig {
     @Bean
     public NewTopic topicSolicitudesEstado() {
         return TopicBuilder.name(topicSolicitudesEstado)
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    public NewTopic topicSolicitudesPrioridad() {
+        return TopicBuilder.name(topicSolicitudesPrioridad)
                 .partitions(3)
                 .replicas(1)
                 .build();

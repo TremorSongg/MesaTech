@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mesatech.solicitudes.entity.SeguimientoSolicitud;
 import com.mesatech.solicitudes.kafka.event.CambioEstadoEvent;
+import com.mesatech.solicitudes.kafka.event.CambioPrioridadSolicitudEvent;
 import com.mesatech.solicitudes.kafka.event.SolicitudCreadaEvent;
 import com.mesatech.solicitudes.service.SeguimientoService;
 import jakarta.validation.ConstraintViolation;
@@ -112,6 +113,46 @@ public class SolicitudKafkaListener {
                 event, partition, offset, key);
 
         log.info("{} | INFO | {} | {} | mesatech.solicitudes.estado | {} | {} | {} | {} | {}",
+                ts, SERVICE, GROUP, partition, offset, key,
+                guardado.getEventId(), guardado.getResultado());
+    }
+
+    @KafkaListener(
+            topics = "${app.kafka.topics.solicitudes-prioridad}",
+            groupId = "${spring.kafka.consumer.group-id}",
+            concurrency = "${app.kafka.consumer.concurrency:3}"
+    )
+    public void onCambioPrioridad(
+            @Payload String message,
+            @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
+            @Header(KafkaHeaders.OFFSET) long offset,
+            @Header(value = KafkaHeaders.RECEIVED_KEY, required = false) String key) {
+
+        String ts = UTC_FMT.format(Instant.now());
+        CambioPrioridadSolicitudEvent event;
+
+        try {
+            event = objectMapper.readValue(message, CambioPrioridadSolicitudEvent.class);
+        } catch (JsonProcessingException e) {
+            log.warn("{} | WARN | {} | {} | mesatech.solicitudes.prioridad | {} | {} | {} | null | RECHAZADO | error_deserializacion={}",
+                    ts, SERVICE, GROUP, partition, offset, key, e.getMessage());
+            return;
+        }
+
+        Set<ConstraintViolation<CambioPrioridadSolicitudEvent>> violations = validator.validate(event);
+        if (!violations.isEmpty()) {
+            String motivo = violations.stream()
+                    .map(v -> v.getPropertyPath() + ": " + v.getMessage())
+                    .collect(Collectors.joining("; "));
+            log.warn("{} | WARN | {} | {} | mesatech.solicitudes.prioridad | {} | {} | {} | {} | RECHAZADO | campo_motivo={}",
+                    ts, SERVICE, GROUP, partition, offset, key, event.getEventId(), motivo);
+            return;
+        }
+
+        SeguimientoSolicitud guardado = seguimientoService.procesarCambioPrioridad(
+                event, partition, offset, key);
+
+        log.info("{} | INFO | {} | {} | mesatech.solicitudes.prioridad | {} | {} | {} | {} | {}",
                 ts, SERVICE, GROUP, partition, offset, key,
                 guardado.getEventId(), guardado.getResultado());
     }

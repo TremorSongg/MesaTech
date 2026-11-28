@@ -53,6 +53,7 @@ app:
     topics:
       solicitudes-creadas: mesatech.solicitudes.creadas
       solicitudes-estado: mesatech.solicitudes.estado
+      solicitudes-prioridad: mesatech.solicitudes.prioridad
     consumer:
       concurrency: ${KAFKA_CONSUMER_CONCURRENCY:3}
 

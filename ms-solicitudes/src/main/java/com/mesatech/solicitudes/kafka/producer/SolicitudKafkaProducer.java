@@ -3,6 +3,7 @@ package com.mesatech.solicitudes.kafka.producer;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mesatech.solicitudes.kafka.event.CambioEstadoEvent;
+import com.mesatech.solicitudes.kafka.event.CambioPrioridadSolicitudEvent;
 import com.mesatech.solicitudes.kafka.event.SolicitudCreadaEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,9 @@ public class SolicitudKafkaProducer {
 
     @Value("${app.kafka.topics.solicitudes-estado}")
     private String topicEstado;
+
+    @Value("${app.kafka.topics.solicitudes-prioridad}")
+    private String topicPrioridad;
 
     public void publicarSolicitudCreada(SolicitudCreadaEvent event) {
         String key = event.getSolicitudId().toString();
@@ -51,6 +55,28 @@ public class SolicitudKafkaProducer {
                         result.getRecordMetadata().offset(),
                         key,
                         event.getEventId());
+            }
+        });
+    }
+
+    public void publicarCambioPrioridad(CambioPrioridadSolicitudEvent event) {
+        String key = event.getSolicitudId().toString();
+        String json;
+        try {
+            json = objectMapper.writeValueAsString(event);
+        } catch (JsonProcessingException e) {
+            log.error("KAFKA_SERIALIZE_FAIL | topic={} | key={} | eventId={} | error={}",
+                    topicPrioridad, key, event.getEventId(), e.getMessage());
+            return;
+        }
+        kafkaTemplate.send(topicPrioridad, key, json).whenComplete((result, ex) -> {
+            if (ex != null) {
+                log.error("KAFKA_SEND_FAIL | topic={} | key={} | eventId={} | error={}",
+                        topicPrioridad, key, event.getEventId(), ex.getMessage());
+            } else {
+                log.info("KAFKA_SEND_OK | topic={} | partition={} | offset={} | key={} | eventId={}",
+                        topicPrioridad, result.getRecordMetadata().partition(),
+                        result.getRecordMetadata().offset(), key, event.getEventId());
             }
         });
     }

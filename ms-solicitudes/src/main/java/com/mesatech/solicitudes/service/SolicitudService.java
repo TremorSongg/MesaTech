@@ -10,6 +10,7 @@ import com.mesatech.solicitudes.entity.EstadoSolicitud;
 import com.mesatech.solicitudes.entity.Solicitud;
 import com.mesatech.solicitudes.exception.CategoriaNoDisponibleException;
 import com.mesatech.solicitudes.kafka.event.CambioEstadoEvent;
+import com.mesatech.solicitudes.kafka.event.CambioPrioridadSolicitudEvent;
 import com.mesatech.solicitudes.kafka.event.SolicitudCreadaEvent;
 import com.mesatech.solicitudes.kafka.producer.SolicitudKafkaProducer;
 import com.mesatech.solicitudes.repository.CategoriaLocalRepository;
@@ -125,11 +126,30 @@ public class SolicitudService {
     public SolicitudResponse cambiarPrioridad(Long id, CambioPrioridadRequest request) {
         Solicitud solicitud = solicitudRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Solicitud no encontrada: " + id));
+
+        Long anteriorId = solicitud.getPrioridadId();
+        String anteriorNombre = solicitud.getPrioridadNombre();
+        Integer anteriorNivel = solicitud.getPrioridadNivel();
+
         solicitud.setPrioridadId(request.getPrioridadId());
         solicitud.setPrioridadNombre(request.getPrioridadNombre());
         solicitud.setPrioridadNivel(request.getPrioridadNivel());
         solicitud.setFechaActualizacion(LocalDateTime.now());
-        return SolicitudResponse.from(solicitudRepository.save(solicitud));
+        Solicitud guardada = solicitudRepository.save(solicitud);
+
+        kafkaProducer.publicarCambioPrioridad(CambioPrioridadSolicitudEvent.builder()
+                .eventId(UUID.randomUUID().toString())
+                .solicitudId(guardada.getId())
+                .prioridadAnteriorId(anteriorId)
+                .prioridadAnteriorNombre(anteriorNombre)
+                .prioridadAnteriorNivel(anteriorNivel)
+                .nuevaPrioridadId(guardada.getPrioridadId())
+                .nuevaPrioridadNombre(guardada.getPrioridadNombre())
+                .nuevaPrioridadNivel(guardada.getPrioridadNivel())
+                .fechaCambio(guardada.getFechaActualizacion())
+                .build());
+
+        return SolicitudResponse.from(guardada);
     }
 
     // Usado por el endpoint v2: devuelve paginacion + campos extra
