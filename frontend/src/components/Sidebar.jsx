@@ -49,8 +49,11 @@ export function Sidebar() {
   return (
     <aside className={styles.sidebar}>
       <div className={styles.brand}>
-        <div className={styles.brandName}>
-          Mesa<b>Tech</b>
+        <div className={styles.brandHeader}>
+          <div className={styles.brandName}>
+            Mesa<b>Tech</b>
+          </div>
+          {role === 'ADMINISTRADOR' && <NotificacionesBell />}
         </div>
         <span className={`${styles.roleBadge} ${styles[config.cls]}`}>
           {config.label}
@@ -106,7 +109,6 @@ export function Sidebar() {
           <div className={styles.userName}>{user.name}</div>
           <div className={styles.userEmail}>{user.email}</div>
         </div>
-        {role === 'ADMINISTRADOR' && <NotificacionesBell />}
         <button className={styles.logout} onClick={logout} title="Cerrar sesión">
           <IconLogout />
         </button>

@@ -15,6 +15,12 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
+.brandHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .brandName {
   font-family: 'Outfit', sans-serif;
   font-size: 15.5px;
