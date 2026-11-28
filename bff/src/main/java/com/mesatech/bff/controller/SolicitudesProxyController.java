@@ -54,6 +54,14 @@ public class SolicitudesProxyController {
         return proxyService.forward(HttpMethod.PATCH, url, body, request);
     }
 
+    // ==================== seguimiento (admin) ====================
+
+    @GetMapping("/v1/seguimiento/reciente")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    public ResponseEntity<String> getSeguimientoReciente(HttpServletRequest request) {
+        return proxyService.forward(HttpMethod.GET, solicitudesUrl + "/v1/seguimiento/reciente", null, request);
+    }
+
     // ==================== v2 ====================
 
     @GetMapping("/v2/solicitudes")

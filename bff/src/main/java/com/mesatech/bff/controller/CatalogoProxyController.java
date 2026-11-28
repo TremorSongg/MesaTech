@@ -51,6 +51,13 @@ public class CatalogoProxyController {
         return proxyService.forward(HttpMethod.DELETE, catalogoUrl + "/v1/catalogo/categorias/" + id, null, request);
     }
 
+    // Admin: últimas 20 auditorías de prioridades (Kafka audit trail)
+    @GetMapping("/v1/catalogo/auditoria/reciente")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    public ResponseEntity<String> getAuditoriaReciente(HttpServletRequest request) {
+        return proxyService.forward(HttpMethod.GET, catalogoUrl + "/v1/catalogo/auditoria/reciente", null, request);
+    }
+
     @GetMapping("/v1/catalogo/prioridades")
     public ResponseEntity<String> getPrioridades(HttpServletRequest request) {
         return proxyService.forward(HttpMethod.GET, catalogoUrl + "/v1/catalogo/prioridades", null, request);

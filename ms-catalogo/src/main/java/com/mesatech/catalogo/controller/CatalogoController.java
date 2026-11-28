@@ -3,8 +3,10 @@ package com.mesatech.catalogo.controller;
 import com.mesatech.catalogo.dto.CategoriaRequest;
 import com.mesatech.catalogo.dto.CatalogoResponse;
 import com.mesatech.catalogo.dto.PrioridadRequest;
+import com.mesatech.catalogo.entity.AuditoriaPrioridad;
 import com.mesatech.catalogo.entity.Categoria;
 import com.mesatech.catalogo.entity.Prioridad;
+import com.mesatech.catalogo.repository.AuditoriaPrioridadRepository;
 import com.mesatech.catalogo.service.CatalogoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ import java.util.List;
 public class CatalogoController {
 
     private final CatalogoService catalogoService;
+    private final AuditoriaPrioridadRepository auditoriaRepository;
 
     // Todos los roles autenticados pueden consultar el catalogo completo
     @GetMapping
@@ -51,6 +54,13 @@ public class CatalogoController {
     public ResponseEntity<Void> deleteCategoria(@PathVariable Long id) {
         catalogoService.deleteCategoria(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // Admin: últimas 20 auditorías de prioridades (Kafka audit trail)
+    @GetMapping("/auditoria/reciente")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    public ResponseEntity<List<AuditoriaPrioridad>> getAuditoriaReciente() {
+        return ResponseEntity.ok(auditoriaRepository.findTop20ByOrderByFechaProcesadoDesc());
     }
 
     @GetMapping("/prioridades")

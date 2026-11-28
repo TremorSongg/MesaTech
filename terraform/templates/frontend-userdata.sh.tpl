@@ -18,12 +18,14 @@ cd /app
 sed -i 's/acces_as_user/access_as_user/g' /app/frontend/src/authConfig.js || true
 
 # Crear .env para el build del frontend (Vite los incorpora en el bundle)
-cat > /app/frontend/.env << 'EOF'
+cat > /app/frontend/.env << 'ENVEOF'
 VITE_AUTH_ENABLED=true
 VITE_AZURE_CLIENT_ID=${azure_client_id}
 VITE_AZURE_TENANT_ID=${azure_tenant_id}
 VITE_API_URL=${api_gateway_url}
-EOF
+VITE_RABBITMQ_URL=${rabbitmq_url}
+VITE_KAFKA_URL=${kafka_url}
+ENVEOF
 
 # Construir imagen Docker del frontend (multi-stage: Node build + nginx serve)
 docker build -t mesatech-frontend /app/frontend

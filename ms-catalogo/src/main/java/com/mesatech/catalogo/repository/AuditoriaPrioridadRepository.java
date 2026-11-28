@@ -8,4 +8,5 @@ import java.util.List;
 public interface AuditoriaPrioridadRepository extends JpaRepository<AuditoriaPrioridad, Long> {
     List<AuditoriaPrioridad> findByPrioridadIdOrderByFechaProcesadoAsc(Long prioridadId);
     List<AuditoriaPrioridad> findByEventId(String eventId);
+    List<AuditoriaPrioridad> findTop20ByOrderByFechaProcesadoDesc();
 }

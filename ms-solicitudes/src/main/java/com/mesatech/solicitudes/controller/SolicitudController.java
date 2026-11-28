@@ -6,6 +6,8 @@ import com.mesatech.solicitudes.service.CategoriaLocalService;
 import com.mesatech.solicitudes.dto.PagedSolicitudesResponse;
 import com.mesatech.solicitudes.dto.SolicitudRequest;
 import com.mesatech.solicitudes.dto.SolicitudResponse;
+import com.mesatech.solicitudes.entity.SeguimientoSolicitud;
+import com.mesatech.solicitudes.repository.SeguimientoSolicitudRepository;
 import com.mesatech.solicitudes.service.SolicitudService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ public class SolicitudController {
 
     private final SolicitudService solicitudService;
     private final CategoriaLocalService categoriaLocalService;
+    private final SeguimientoSolicitudRepository seguimientoRepository;
 
     // ==================== v1 ====================
 
@@ -86,6 +89,15 @@ public class SolicitudController {
             @Valid @RequestBody CambioEstadoRequest request) {
 
         return ResponseEntity.ok(solicitudService.cambiarEstado(id, request));
+    }
+
+    // ==================== seguimiento (admin) ====================
+
+    // Admin: últimos 20 eventos del audit trail Kafka (sin mencionar Kafka al admin)
+    @GetMapping("/v1/seguimiento/reciente")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    public ResponseEntity<List<SeguimientoSolicitud>> getSeguimientoReciente() {
+        return ResponseEntity.ok(seguimientoRepository.findTop20ByOrderByFechaProcesadoDesc());
     }
 
     // ==================== v2 ====================

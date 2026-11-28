@@ -1,0 +1,136 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useApi } from '../hooks/useApi';
+import styles from './NotificacionesBell.module.css';
+
+const POLL_MS = 15000;
+const LS_KEY = 'mesatech_notif_last_read';
+
+function toMensaje(item) {
+  if (item.source === 'solicitud') {
+    if (item.tipoEvento === 'CREADA')
+      return `Nueva solicitud #${item.solicitudId} registrada (prioridad nivel ${item.prioridadNivel})`;
+    return `Solicitud #${item.solicitudId}: estado cambió de ${item.estadoAnterior} a ${item.nuevoEstado}`;
+  }
+  return `Prioridad renombrada de "${item.nombreAnterior}" a "${item.nombreNuevo}"`;
+}
+
+function formatRelativo(fecha) {
+  if (!fecha) return '';
+  const diff = Date.now() - new Date(fecha).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'ahora';
+  if (mins < 60) return `hace ${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `hace ${hrs}h`;
+  return `hace ${Math.floor(hrs / 24)}d`;
+}
+
+export function NotificacionesBell() {
+  const api = useApi();
+  const [eventos, setEventos] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [lastRead, setLastRead] = useState(() => {
+    try { return localStorage.getItem(LS_KEY) || ''; } catch { return ''; }
+  });
+  const ref = useRef(null);
+
+  const fetchEventos = useCallback(async () => {
+    try {
+      const [seguimiento, auditoria] = await Promise.allSettled([
+        api.get('/v1/seguimiento/reciente'),
+        api.get('/v1/catalogo/auditoria/reciente'),
+      ]);
+
+      const seg = seguimiento.status === 'fulfilled'
+        ? (seguimiento.value || []).map(e => ({ ...e, source: 'solicitud' }))
+        : [];
+      const aud = auditoria.status === 'fulfilled'
+        ? (auditoria.value || []).map(e => ({ ...e, source: 'prioridad' }))
+        : [];
+
+      const merged = [...seg, ...aud].sort(
+        (a, b) => new Date(b.fechaProcesado) - new Date(a.fechaProcesado)
+      );
+      setEventos(merged.slice(0, 20));
+    } catch {
+      // silencioso si no hay eventos todavía
+    }
+  }, [api]);
+
+  useEffect(() => {
+    fetchEventos();
+    const id = setInterval(fetchEventos, POLL_MS);
+    return () => clearInterval(id);
+  }, [fetchEventos]);
+
+  // Cerrar al hacer click fuera
+  useEffect(() => {
+    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const noLeidos = eventos.filter(e => !lastRead || e.fechaProcesado > lastRead).length;
+
+  const marcarLeidas = () => {
+    const ahora = new Date().toISOString();
+    try { localStorage.setItem(LS_KEY, ahora); } catch {}
+    setLastRead(ahora);
+  };
+
+  const handleOpen = () => {
+    setOpen(v => !v);
+    if (!open) marcarLeidas();
+  };
+
+  return (
+    <div className={styles.wrapper} ref={ref}>
+      <button className={styles.bell} onClick={handleOpen} title="Notificaciones del sistema">
+        <IconBell />
+        {noLeidos > 0 && (
+          <span className={styles.badge}>{noLeidos > 9 ? '9+' : noLeidos}</span>
+        )}
+      </button>
+
+      {open && (
+        <div className={styles.dropdown}>
+          <div className={styles.header}>
+            <span>Actividad reciente</span>
+            {eventos.length > 0 && (
+              <button className={styles.clearBtn} onClick={marcarLeidas}>
+                Marcar leídas
+              </button>
+            )}
+          </div>
+          {eventos.length === 0 ? (
+            <div className={styles.empty}>Sin actividad reciente</div>
+          ) : (
+            <ul className={styles.list}>
+              {eventos.map((e, i) => {
+                const esNuevo = !lastRead || e.fechaProcesado > lastRead;
+                return (
+                  <li key={i} className={`${styles.item} ${esNuevo ? styles.nuevo : ''}`}>
+                    <span className={`${styles.dot} ${e.source === 'solicitud' ? styles.dotSol : styles.dotCat}`} />
+                    <div className={styles.itemBody}>
+                      <span className={styles.msg}>{toMensaje(e)}</span>
+                      <span className={styles.time}>{formatRelativo(e.fechaProcesado)}</span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function IconBell() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </svg>
+  );
+}

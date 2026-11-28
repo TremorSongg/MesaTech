@@ -1,6 +1,10 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { NotificacionesBell } from './NotificacionesBell';
 import styles from './Sidebar.module.css';
+
+const RABBITMQ_URL = import.meta.env.VITE_RABBITMQ_URL || 'http://35.170.123.150:15672';
+const KAFKA_URL = import.meta.env.VITE_KAFKA_URL || 'http://100.62.122.241:8080';
 
 const ROLE_CONFIG = {
   CLIENTE: {
@@ -68,12 +72,41 @@ export function Sidebar() {
         ))}
       </nav>
 
+      {role === 'ADMINISTRADOR' && (
+        <div className={styles.adminTools}>
+          <div className={styles.toolsLabel}>Herramientas</div>
+          <a
+            href={RABBITMQ_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.toolLink}
+            title="Consola de administración RabbitMQ"
+          >
+            <IconRabbit />
+            <span>RabbitMQ</span>
+            <IconExternal />
+          </a>
+          <a
+            href={KAFKA_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.toolLink}
+            title="Kafka UI — topics, consumers y lag"
+          >
+            <IconKafka />
+            <span>Kafka UI</span>
+            <IconExternal />
+          </a>
+        </div>
+      )}
+
       <div className={styles.user}>
         <div className={styles.avatar}>{initials}</div>
         <div className={styles.userInfo}>
           <div className={styles.userName}>{user.name}</div>
           <div className={styles.userEmail}>{user.email}</div>
         </div>
+        {role === 'ADMINISTRADOR' && <NotificacionesBell />}
         <button className={styles.logout} onClick={logout} title="Cerrar sesión">
           <IconLogout />
         </button>
@@ -121,6 +154,41 @@ function IconLogout() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+    </svg>
+  );
+}
+
+function IconRabbit() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9 10c0-1.66 1.34-3 3-3s3 1.34 3 3v1H9v-1z" />
+      <path d="M9 11v2a3 3 0 0 0 6 0v-2" />
+      <line x1="12" y1="7" x2="12" y2="4" />
+      <line x1="10" y1="5" x2="12" y2="4" />
+      <line x1="14" y1="5" x2="12" y2="4" />
+    </svg>
+  );
+}
+
+function IconKafka() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="5" r="2" />
+      <circle cx="5" cy="19" r="2" />
+      <circle cx="19" cy="19" r="2" />
+      <line x1="12" y1="7" x2="5" y2="17" />
+      <line x1="12" y1="7" x2="19" y2="17" />
+      <line x1="5" y1="17" x2="19" y2="17" />
+    </svg>
+  );
+}
+
+function IconExternal() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ width: 11, height: 11, opacity: 0.5, marginLeft: 'auto', flexShrink: 0 }}>
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      <polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />
     </svg>
   );
 }
