@@ -53,7 +53,7 @@ export function Sidebar() {
           <div className={styles.brandName}>
             Mesa<b>Tech</b>
           </div>
-          {role === 'ADMINISTRADOR' && <NotificacionesBell />}
+          <NotificacionesBell role={role} />
         </div>
         <span className={`${styles.roleBadge} ${styles[config.cls]}`}>
           {config.label}

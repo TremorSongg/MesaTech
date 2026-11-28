@@ -1,6 +1,7 @@
 package com.mesatech.solicitudes.service;
 
 import com.mesatech.solicitudes.dto.CambioEstadoRequest;
+import com.mesatech.solicitudes.dto.CambioPrioridadRequest;
 import com.mesatech.solicitudes.dto.PagedSolicitudesResponse;
 import com.mesatech.solicitudes.dto.SolicitudRequest;
 import com.mesatech.solicitudes.dto.SolicitudResponse;
@@ -118,6 +119,17 @@ public class SolicitudService {
                 .build());
 
         return SolicitudResponse.from(guardada);
+    }
+
+    @Transactional
+    public SolicitudResponse cambiarPrioridad(Long id, CambioPrioridadRequest request) {
+        Solicitud solicitud = solicitudRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Solicitud no encontrada: " + id));
+        solicitud.setPrioridadId(request.getPrioridadId());
+        solicitud.setPrioridadNombre(request.getPrioridadNombre());
+        solicitud.setPrioridadNivel(request.getPrioridadNivel());
+        solicitud.setFechaActualizacion(LocalDateTime.now());
+        return SolicitudResponse.from(solicitudRepository.save(solicitud));
     }
 
     // Usado por el endpoint v2: devuelve paginacion + campos extra

@@ -14,6 +14,9 @@ export default function OperadorDashboard() {
   const [cambiando, setCambiando] = useState(null);
   const [modalSol, setModalSol] = useState(null);
   const [nuevoEstado, setNuevoEstado] = useState('');
+  const [modalPrioridad, setModalPrioridad] = useState(null);
+  const [prioridades, setPrioridades] = useState([]);
+  const [nuevaPrioridadId, setNuevaPrioridadId] = useState('');
 
   const cargar = useCallback(async () => {
     try {
@@ -31,9 +34,38 @@ export default function OperadorDashboard() {
 
   useEffect(() => { cargar(); }, [cargar]);
 
+  useEffect(() => {
+    api.get('/v1/catalogo/prioridades').then(p => setPrioridades(p.filter(x => x.activo))).catch(() => {});
+  }, []);
+
   const abrirModal = (sol) => {
     setModalSol(sol);
     setNuevoEstado(sol.siguientesEstados?.[0] || '');
+  };
+
+  const abrirModalPrioridad = (sol) => {
+    setModalPrioridad(sol);
+    setNuevaPrioridadId(String(sol.prioridadId));
+  };
+
+  const confirmarCambioPrioridad = async () => {
+    if (!nuevaPrioridadId || !modalPrioridad) return;
+    const prio = prioridades.find(p => String(p.id) === nuevaPrioridadId);
+    if (!prio) return;
+    try {
+      setCambiando(modalPrioridad.id);
+      await api.patch(`/v1/solicitudes/${modalPrioridad.id}/prioridad`, {
+        prioridadId: prio.id,
+        prioridadNombre: prio.nombre,
+        prioridadNivel: prio.nivel,
+      });
+      setModalPrioridad(null);
+      cargar();
+    } catch (e) {
+      alert(e.response?.data?.error || 'Error al cambiar prioridad.');
+    } finally {
+      setCambiando(null);
+    }
   };
 
   const confirmarCambio = async () => {
@@ -112,14 +144,23 @@ export default function OperadorDashboard() {
                       <td><EstadoBadge estado={s.estado} /></td>
                       <td><span className={styles.solMeta}>{s.usuarioAsignado || '—'}</span></td>
                       <td><span className={styles.solMeta}>{s.diasAbierto ?? '—'}</span></td>
-                      <td>
+                      <td style={{ display: 'flex', gap: 6 }}>
                         {s.siguientesEstados?.length > 0 && (
                           <button
                             className={styles.btnPrimary}
                             onClick={() => abrirModal(s)}
                             disabled={cambiando === s.id}
                           >
-                            Cambiar
+                            Estado
+                          </button>
+                        )}
+                        {prioridades.length > 0 && (
+                          <button
+                            className={styles.btnGhost}
+                            onClick={() => abrirModalPrioridad(s)}
+                            disabled={cambiando === s.id}
+                          >
+                            Prioridad
                           </button>
                         )}
                       </td>
@@ -139,6 +180,28 @@ export default function OperadorDashboard() {
           )}
         </div>
       </div>
+
+      {modalPrioridad && (
+        <div className={styles.overlay} onClick={() => setModalPrioridad(null)}>
+          <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+            <h2 className={styles.modalTitle}>Cambiar prioridad</h2>
+            <p className={styles.solMeta} style={{ marginBottom: 14 }}>
+              SOL-{String(modalPrioridad.id).padStart(4, '0')} — {modalPrioridad.titulo}
+            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
+              <select className={styles.fselect} value={nuevaPrioridadId} onChange={(e) => setNuevaPrioridadId(e.target.value)}>
+                {prioridades.map((p) => (
+                  <option key={p.id} value={String(p.id)}>Nivel {p.nivel} — {p.nombre}</option>
+                ))}
+              </select>
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button className={styles.btnAccent} onClick={confirmarCambioPrioridad} disabled={cambiando === modalPrioridad.id}>Confirmar</button>
+              <button className={styles.btnGhost} onClick={() => setModalPrioridad(null)}>Cancelar</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {modalSol && (
         <div className={styles.overlay} onClick={() => setModalSol(null)}>

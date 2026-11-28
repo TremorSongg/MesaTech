@@ -5,11 +5,15 @@ import styles from './NotificacionesBell.module.css';
 const POLL_MS = 15000;
 const LS_KEY = 'mesatech_notif_last_read';
 
-function toMensaje(item) {
+function toMensaje(item, esAdmin) {
   if (item.source === 'solicitud') {
     if (item.tipoEvento === 'CREADA')
-      return `Nueva solicitud #${item.solicitudId} registrada (prioridad nivel ${item.prioridadNivel})`;
-    return `Solicitud #${item.solicitudId}: estado cambió de ${item.estadoAnterior} a ${item.nuevoEstado}`;
+      return esAdmin
+        ? `Nueva solicitud #${item.solicitudId} registrada (prioridad nivel ${item.prioridadNivel})`
+        : `Tu solicitud #${item.solicitudId} fue registrada`;
+    return esAdmin
+      ? `Solicitud #${item.solicitudId}: estado cambió de ${item.estadoAnterior} a ${item.nuevoEstado}`
+      : `Tu solicitud #${item.solicitudId} cambió de ${item.estadoAnterior} a ${item.nuevoEstado}`;
   }
   return `Prioridad renombrada de "${item.nombreAnterior}" a "${item.nombreNuevo}"`;
 }
@@ -25,8 +29,9 @@ function formatRelativo(fecha) {
   return `hace ${Math.floor(hrs / 24)}d`;
 }
 
-export function NotificacionesBell() {
+export function NotificacionesBell({ role }) {
   const api = useApi();
+  const esAdmin = role === 'ADMINISTRADOR';
   const [eventos, setEventos] = useState([]);
   const [open, setOpen] = useState(false);
   const [dropPos, setDropPos] = useState({ top: 0, left: 0 });
@@ -38,26 +43,29 @@ export function NotificacionesBell() {
 
   const fetchEventos = useCallback(async () => {
     try {
-      const [seguimiento, auditoria] = await Promise.allSettled([
-        api.get('/v1/seguimiento/reciente'),
-        api.get('/v1/catalogo/auditoria/reciente'),
-      ]);
-
-      const seg = seguimiento.status === 'fulfilled'
-        ? (seguimiento.value || []).map(e => ({ ...e, source: 'solicitud' }))
-        : [];
-      const aud = auditoria.status === 'fulfilled'
-        ? (auditoria.value || []).map(e => ({ ...e, source: 'prioridad' }))
-        : [];
-
-      const merged = [...seg, ...aud].sort(
-        (a, b) => new Date(b.fechaProcesado) - new Date(a.fechaProcesado)
-      );
-      setEventos(merged.slice(0, 20));
+      if (esAdmin) {
+        const [seguimiento, auditoria] = await Promise.allSettled([
+          api.get('/v1/seguimiento/reciente'),
+          api.get('/v1/catalogo/auditoria/reciente'),
+        ]);
+        const seg = seguimiento.status === 'fulfilled'
+          ? (seguimiento.value || []).map(e => ({ ...e, source: 'solicitud' }))
+          : [];
+        const aud = auditoria.status === 'fulfilled'
+          ? (auditoria.value || []).map(e => ({ ...e, source: 'prioridad' }))
+          : [];
+        const merged = [...seg, ...aud].sort(
+          (a, b) => new Date(b.fechaProcesado) - new Date(a.fechaProcesado)
+        );
+        setEventos(merged.slice(0, 20));
+      } else {
+        const mis = await api.get('/v1/seguimiento/mis-eventos');
+        setEventos((mis || []).map(e => ({ ...e, source: 'solicitud' })));
+      }
     } catch {
-      // silencioso si no hay eventos todavía
+      // silencioso
     }
-  }, [api]);
+  }, [api, esAdmin]);
 
   useEffect(() => {
     fetchEventos();
@@ -118,7 +126,7 @@ export function NotificacionesBell() {
                   <li key={i} className={`${styles.item} ${esNuevo ? styles.nuevo : ''}`}>
                     <span className={`${styles.dot} ${e.source === 'solicitud' ? styles.dotSol : styles.dotCat}`} />
                     <div className={styles.itemBody}>
-                      <span className={styles.msg}>{toMensaje(e)}</span>
+                      <span className={styles.msg}>{toMensaje(e, esAdmin)}</span>
                       <span className={styles.time}>{formatRelativo(e.fechaProcesado)}</span>
                     </div>
                   </li>

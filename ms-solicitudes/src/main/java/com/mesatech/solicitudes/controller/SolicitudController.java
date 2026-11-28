@@ -1,6 +1,7 @@
 package com.mesatech.solicitudes.controller;
 
 import com.mesatech.solicitudes.dto.CambioEstadoRequest;
+import com.mesatech.solicitudes.dto.CambioPrioridadRequest;
 import com.mesatech.solicitudes.dto.CategoriaLocalResponse;
 import com.mesatech.solicitudes.service.CategoriaLocalService;
 import com.mesatech.solicitudes.dto.PagedSolicitudesResponse;
@@ -8,6 +9,7 @@ import com.mesatech.solicitudes.dto.SolicitudRequest;
 import com.mesatech.solicitudes.dto.SolicitudResponse;
 import com.mesatech.solicitudes.entity.SeguimientoSolicitud;
 import com.mesatech.solicitudes.repository.SeguimientoSolicitudRepository;
+import com.mesatech.solicitudes.repository.SolicitudRepository;
 import com.mesatech.solicitudes.service.SolicitudService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ public class SolicitudController {
     private final SolicitudService solicitudService;
     private final CategoriaLocalService categoriaLocalService;
     private final SeguimientoSolicitudRepository seguimientoRepository;
+    private final SolicitudRepository solicitudRepository;
 
     // ==================== v1 ====================
 
@@ -91,13 +94,32 @@ public class SolicitudController {
         return ResponseEntity.ok(solicitudService.cambiarEstado(id, request));
     }
 
-    // ==================== seguimiento (admin) ====================
+    // Operador y Admin pueden cambiar la prioridad
+    @PatchMapping("/v1/solicitudes/{id}/prioridad")
+    @PreAuthorize("hasAnyRole('OPERADOR', 'ADMINISTRADOR')")
+    public ResponseEntity<SolicitudResponse> cambiarPrioridad(
+            @PathVariable Long id,
+            @Valid @RequestBody CambioPrioridadRequest request) {
+        return ResponseEntity.ok(solicitudService.cambiarPrioridad(id, request));
+    }
 
-    // Admin: últimos 20 eventos del audit trail Kafka (sin mencionar Kafka al admin)
+    // ==================== seguimiento ====================
+
+    // Admin: últimos 20 eventos globales del audit trail Kafka
     @GetMapping("/v1/seguimiento/reciente")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<List<SeguimientoSolicitud>> getSeguimientoReciente() {
         return ResponseEntity.ok(seguimientoRepository.findTop20ByOrderByFechaProcesadoDesc());
+    }
+
+    // Cualquier usuario autenticado: eventos de SUS solicitudes (solicitante o asignado)
+    @GetMapping("/v1/seguimiento/mis-eventos")
+    @PreAuthorize("hasAnyRole('CLIENTE', 'OPERADOR', 'ADMINISTRADOR')")
+    public ResponseEntity<List<SeguimientoSolicitud>> getMisEventos(@AuthenticationPrincipal Jwt jwt) {
+        String email = jwt != null ? jwt.getClaimAsString("preferred_username") : "dev@mesatech.cl";
+        List<Long> ids = solicitudRepository.findIdsByUsuario(email);
+        if (ids.isEmpty()) return ResponseEntity.ok(List.of());
+        return ResponseEntity.ok(seguimientoRepository.findTop20BySolicitudIds(ids));
     }
 
     // ==================== v2 ====================

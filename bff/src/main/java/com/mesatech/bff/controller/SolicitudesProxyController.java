@@ -54,12 +54,26 @@ public class SolicitudesProxyController {
         return proxyService.forward(HttpMethod.PATCH, url, body, request);
     }
 
-    // ==================== seguimiento (admin) ====================
+    @PatchMapping("/v1/solicitudes/{id}/prioridad")
+    @PreAuthorize("hasAnyRole('OPERADOR', 'ADMINISTRADOR')")
+    public ResponseEntity<String> cambiarPrioridad(@PathVariable Long id,
+                                                   @RequestBody(required = false) String body,
+                                                   HttpServletRequest request) {
+        return proxyService.forward(HttpMethod.PATCH, solicitudesUrl + "/v1/solicitudes/" + id + "/prioridad", body, request);
+    }
+
+    // ==================== seguimiento ====================
 
     @GetMapping("/v1/seguimiento/reciente")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<String> getSeguimientoReciente(HttpServletRequest request) {
         return proxyService.forward(HttpMethod.GET, solicitudesUrl + "/v1/seguimiento/reciente", null, request);
+    }
+
+    @GetMapping("/v1/seguimiento/mis-eventos")
+    @PreAuthorize("hasAnyRole('CLIENTE', 'OPERADOR', 'ADMINISTRADOR')")
+    public ResponseEntity<String> getMisEventos(HttpServletRequest request) {
+        return proxyService.forward(HttpMethod.GET, solicitudesUrl + "/v1/seguimiento/mis-eventos", null, request);
     }
 
     // ==================== v2 ====================
