@@ -69,6 +69,9 @@ services:
     environment:
       KAFKA_CLUSTERS_0_NAME: "mesatech-local"
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: "kafka:29092"
+      AUTH_TYPE: "LOGIN_FORM"
+      SPRING_SECURITY_USER_NAME: "admin"
+      SPRING_SECURITY_USER_PASSWORD: "admin"
 
 volumes:
   zookeeper_data:
