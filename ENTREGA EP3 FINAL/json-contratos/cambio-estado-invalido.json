@@ -1,0 +1,8 @@
+{
+  "eventId": "",
+  "solicitudId": 42,
+  "estadoAnterior": "EN_PROCESO",
+  "nuevoEstado": "RESUELTA",
+  "fechaCambio": null,
+  "usuarioAsignado": "operador@empresa.cl"
+}

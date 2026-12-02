@@ -1,0 +1,11 @@
+{
+  "eventId": "evt-invalido-prioridad",
+  "solicitudId": -5,
+  "prioridadAnteriorId": 3,
+  "prioridadAnteriorNombre": "",
+  "prioridadAnteriorNivel": 2,
+  "nuevaPrioridadId": 1,
+  "nuevaPrioridadNombre": "Critica",
+  "nuevaPrioridadNivel": 0,
+  "fechaCambio": "2026-12-01T12:01:00"
+}

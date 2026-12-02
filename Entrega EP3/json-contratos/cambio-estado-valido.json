@@ -1,0 +1,8 @@
+{
+  "eventId": "evt-7a8b9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d",
+  "solicitudId": 42,
+  "estadoAnterior": "EN_PROCESO",
+  "nuevoEstado": "RESUELTA",
+  "fechaCambio": "2026-12-01T11:30:00",
+  "usuarioAsignado": "operador@empresa.cl"
+}
