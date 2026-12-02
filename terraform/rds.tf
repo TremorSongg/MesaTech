@@ -1,5 +1,5 @@
 # Dos instancias RDS independientes (no dos esquemas en una instancia).
-# Sin acceso publico, en subnets privadas, accesibles solo desde la EC2 propietaria.
+# publicly_accessible = true + subnet group publico: acceso directo desde admin_cidrs sin tunel SSH.
 
 resource "aws_db_instance" "catalogo" {
   identifier     = "mesatech-rds-catalogo"
@@ -15,9 +15,9 @@ resource "aws_db_instance" "catalogo" {
   password = var.catalogo_db_master_password
   port     = 3306
 
-  db_subnet_group_name   = aws_db_subnet_group.rds.name
+  db_subnet_group_name   = aws_db_subnet_group.rds_public.name
   vpc_security_group_ids = [aws_security_group.rds_catalogo.id]
-  publicly_accessible    = false
+  publicly_accessible    = true
   multi_az               = false
 
   backup_retention_period = 0
@@ -42,9 +42,9 @@ resource "aws_db_instance" "solicitudes" {
   password = var.solicitudes_db_master_password
   port     = 3306
 
-  db_subnet_group_name   = aws_db_subnet_group.rds.name
+  db_subnet_group_name   = aws_db_subnet_group.rds_public.name
   vpc_security_group_ids = [aws_security_group.rds_solicitudes.id]
-  publicly_accessible    = false
+  publicly_accessible    = true
   multi_az               = false
 
   backup_retention_period = 0

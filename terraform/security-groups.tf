@@ -244,6 +244,17 @@ resource "aws_security_group" "rds_catalogo" {
   tags = { Name = "mesatech-sg-rds-catalogo" }
 }
 
+# Regla separada para no forzar reemplazo del SG
+resource "aws_security_group_rule" "rds_catalogo_admin" {
+  type              = "ingress"
+  from_port         = 3306
+  to_port           = 3306
+  protocol          = "tcp"
+  cidr_blocks       = var.admin_cidrs
+  security_group_id = aws_security_group.rds_catalogo.id
+  description       = "MySQL acceso administrativo directo"
+}
+
 resource "aws_security_group" "rds_solicitudes" {
   name        = "mesatech-sg-rds-solicitudes"
   description = "RDS Solicitudes: MySQL 3306 solo desde la EC2 de Solicitudes"
@@ -258,4 +269,15 @@ resource "aws_security_group" "rds_solicitudes" {
   }
 
   tags = { Name = "mesatech-sg-rds-solicitudes" }
+}
+
+# Regla separada para no forzar reemplazo del SG
+resource "aws_security_group_rule" "rds_solicitudes_admin" {
+  type              = "ingress"
+  from_port         = 3306
+  to_port           = 3306
+  protocol          = "tcp"
+  cidr_blocks       = var.admin_cidrs
+  security_group_id = aws_security_group.rds_solicitudes.id
+  description       = "MySQL acceso administrativo directo"
 }

@@ -79,3 +79,10 @@ resource "aws_db_subnet_group" "rds" {
   subnet_ids = [aws_subnet.private_1.id, aws_subnet.private_2.id]
   tags       = { Name = "mesatech-rds-subnets" }
 }
+
+# Subnet group publico: permite publicly_accessible = true para acceso directo sin tunel SSH
+resource "aws_db_subnet_group" "rds_public" {
+  name       = "mesatech-rds-subnets-public"
+  subnet_ids = [aws_subnet.public_1.id, aws_subnet.public_2.id]
+  tags       = { Name = "mesatech-rds-subnets-public" }
+}
