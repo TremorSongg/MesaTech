@@ -3,8 +3,8 @@ import { useAuth } from '../hooks/useAuth';
 import { NotificacionesBell } from './NotificacionesBell';
 import styles from './Sidebar.module.css';
 
-const RABBITMQ_URL = import.meta.env.VITE_RABBITMQ_URL || 'http://35.170.123.150:15672';
-const KAFKA_URL = import.meta.env.VITE_KAFKA_URL || 'http://100.62.122.241:8080';
+const RABBITMQ_URL = import.meta.env.VITE_RABBITMQ_URL || 'http://35.175.92.24:15672';
+const KAFKA_URL = import.meta.env.VITE_KAFKA_URL || 'http://52.6.175.149:8080';
 
 const ROLE_CONFIG = {
   CLIENTE: {
