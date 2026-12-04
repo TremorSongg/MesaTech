@@ -66,6 +66,8 @@ public class SolicitudKafkaListener {
                     .collect(Collectors.joining("; "));
             log.warn("{} | WARN | {} | {} | mesatech.solicitudes.creadas | {} | {} | {} | {} | RECHAZADO | campo_motivo={}",
                     ts, SERVICE, GROUP, partition, offset, key, event.getEventId(), motivo);
+            seguimientoService.registrarRechazado("mesatech.solicitudes.creadas", "CREADA",
+                    event.getSolicitudId(), event.getEventId(), partition, offset, key);
             return;
         }
 
@@ -106,6 +108,8 @@ public class SolicitudKafkaListener {
                     .collect(Collectors.joining("; "));
             log.warn("{} | WARN | {} | {} | mesatech.solicitudes.estado | {} | {} | {} | {} | RECHAZADO | campo_motivo={}",
                     ts, SERVICE, GROUP, partition, offset, key, event.getEventId(), motivo);
+            seguimientoService.registrarRechazado("mesatech.solicitudes.estado", "CAMBIO_ESTADO",
+                    event.getSolicitudId(), event.getEventId(), partition, offset, key);
             return;
         }
 
@@ -146,6 +150,8 @@ public class SolicitudKafkaListener {
                     .collect(Collectors.joining("; "));
             log.warn("{} | WARN | {} | {} | mesatech.solicitudes.prioridad | {} | {} | {} | {} | RECHAZADO | campo_motivo={}",
                     ts, SERVICE, GROUP, partition, offset, key, event.getEventId(), motivo);
+            seguimientoService.registrarRechazado("mesatech.solicitudes.prioridad", "CAMBIO_PRIORIDAD",
+                    event.getSolicitudId(), event.getEventId(), partition, offset, key);
             return;
         }
 

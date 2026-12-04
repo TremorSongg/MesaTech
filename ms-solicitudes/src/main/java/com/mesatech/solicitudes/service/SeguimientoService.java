@@ -66,6 +66,24 @@ public class SeguimientoService {
     }
 
     @Transactional
+    public void registrarRechazado(String topico, String tipoEvento,
+                                   Long solicitudId, String eventId,
+                                   int particion, long offset, String key) {
+        SeguimientoSolicitud registro = new SeguimientoSolicitud();
+        registro.setEventId(eventId != null ? eventId : "RECHAZADO-" + offset);
+        registro.setSolicitudId(solicitudId != null ? solicitudId : 0L);
+        registro.setTipoEvento(tipoEvento);
+        registro.setResultado("RECHAZADO");
+        registro.setTopico(topico);
+        registro.setParticion(particion);
+        registro.setOffsetMensaje(offset);
+        registro.setKafkaKey(key != null ? key : "UNKNOWN");
+        registro.setFechaEvento(LocalDateTime.now());
+        registro.setFechaProcesado(LocalDateTime.now());
+        repository.save(registro);
+    }
+
+    @Transactional
     public SeguimientoSolicitud procesarCambioPrioridad(CambioPrioridadSolicitudEvent event,
                                                         int particion, long offset, String key) {
         boolean subio = event.getNuevaPrioridadNivel() < event.getPrioridadAnteriorNivel();
