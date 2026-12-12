@@ -1,7 +1,9 @@
+import { useCallback } from 'react';
 import { useMsal, useAccount } from '@azure/msal-react';
 import { AUTH_ENABLED, MOCK_USER, loginRequest } from '../authConfig';
 
 const MOCK_SESSION_KEY = 'mesatech_mock_session';
+const MOCK_GET_TOKEN = async () => null;
 
 export function useAuth() {
   if (!AUTH_ENABLED) {
@@ -14,7 +16,7 @@ export function useAuth() {
       isAuthenticated: loggedIn,
       login: () => { try { sessionStorage.removeItem(MOCK_SESSION_KEY); } catch {} window.location.href = '/'; },
       logout: () => { try { sessionStorage.setItem(MOCK_SESSION_KEY, 'out'); } catch {} window.location.href = '/login'; },
-      getToken: async () => null,
+      getToken: MOCK_GET_TOKEN,
     };
   }
 
@@ -39,14 +41,15 @@ export function useAuth() {
   const login = () => instance.loginRedirect(loginRequest);
   const logout = () => instance.logoutRedirect();
 
-  const getToken = async () => {
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const getToken = useCallback(async () => {
     if (!account) return null;
     const response = await instance.acquireTokenSilent({
       ...loginRequest,
       account,
     });
     return response.accessToken;
-  };
+  }, [instance, account]);
 
   return { user, role, isAuthenticated, login, logout, getToken };
 }
