@@ -33,7 +33,7 @@ docker build -t mesatech-frontend /app/frontend
 # Correr el contenedor mapeando puerto 80 al 3000 interno de nginx
 docker run -d \
   --name mesatech-frontend \
-  --restart unless-stopped \
+  --restart always \
   -p 80:3000 \
   mesatech-frontend
 
